@@ -1,5 +1,15 @@
 # survey-auto
 
+> **多平台问卷自动填写工具** —— 零依赖，CDP 驱动真实浏览器，12 个平台适配器。
+>
+> Multi-platform survey auto-filler that drives a real browser over the DevTools Protocol. No dependencies, 12 platform adapters, persona rotation built in.
+
+```bash
+git clone https://github.com/yishaesd/survey-auto.git
+cd survey-auto
+node run.mjs --url "<问卷地址>" --dry-run    # 先看解析对不对
+```
+
 用真实浏览器自动填写问卷的工具。不逆向接口、不需要账号密码，直接连上你**已经登录**的 Chrome / Edge，像人一样点选、翻页、提交。
 
 支持问卷星、腾讯问卷、金数据、见数、麦客、问卷网、简道云、飞书、超星学习通、Google Forms、微软 Forms 等 12 个平台，遇到不认识的站点还有启发式兜底。
