@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>问卷星结构模拟（本地自测用）</title>
+<style>
+  body{font-family:system-ui;padding:20px;max-width:720px}
+  .field{margin:16px 0;border-bottom:1px dashed #ddd;padding-bottom:12px}
+  .topichtitle{font-weight:600;margin-bottom:8px}
+  .ui-radio{display:block;padding:4px 0;cursor:pointer}
+  .ui-radio .label{display:inline-block;padding:2px 10px;border-radius:4px}
+  .ui-radio.checked .label{background:#e6f4ff;color:#1677ff}
+  input.inputtext{width:90%;padding:6px;border:1px solid #ccc;border-radius:4px}
+  #ctlNext{padding:8px 20px;background:#1677ff;color:#fff;border:0;border-radius:4px;cursor:pointer}
+</style>
+<div class="field">
+  <div class="field-label"><div class="topichtitle"><span class="req">*</span>1. 您的性别</div></div>
+  <div class="ui-controlgroup">
+    <div class="ui-radio" data-value="1"><a class="jqRadio"></a><div class="label">男</div></div>
+    <div class="ui-radio" data-value="2"><a class="jqRadio"></a><div class="label">女</div></div>
+  </div>
+</div>
+<div class="field">
+  <div class="field-label"><div class="topichtitle"><span class="req">*</span>2. 您所在的年级</div></div>
+  <div class="ui-controlgroup">
+    <div class="ui-radio" data-value="1"><a class="jqRadio"></a><div class="label">大一</div></div>
+    <div class="ui-radio" data-value="2"><a class="jqRadio"></a><div class="label">大二</div></div>
+    <div class="ui-radio" data-value="3"><a class="jqRadio"></a><div class="label">大三</div></div>
+  </div>
+</div>
+<div class="field">
+  <div class="field-label"><div class="topichtitle">3. 您平时关注的平台（多选）</div></div>
+  <div class="ui-controlgroup">
+    <div class="ui-checkbox" data-value="1"><a class="jqCheckbox"></a><div class="label">抖音</div></div>
+    <div class="ui-checkbox" data-value="2"><a class="jqCheckbox"></a><div class="label">B站</div></div>
+    <div class="ui-checkbox" data-value="3"><a class="jqCheckbox"></a><div class="label">小红书</div></div>
+  </div>
+</div>
+<div class="field">
+  <div class="field-label"><div class="topichtitle">4. 您对本次活动有什么建议</div></div>
+  <input class="inputtext" type="text">
+</div>
+<button id="ctlNext">提交</button>
+<pre id="out" style="color:#999"></pre>
+<script>
+  // 模拟问卷星的选中逻辑（点 a 切换 checked）
+  document.querySelectorAll('.ui-radio, .ui-checkbox').forEach((box) => {
+    box.addEventListener('click', (e) => {
+      e.preventDefault();
+      const multi = box.classList.contains('ui-checkbox');
+      if (!multi) box.parentElement.querySelectorAll('.ui-radio').forEach((b) => b.classList.remove('checked'));
+      box.classList.toggle('checked');
+    });
+  });
+  document.getElementById('ctlNext').addEventListener('click', () => {
+    const picked = [...document.querySelectorAll('.ui-radio.checked, .ui-checkbox.checked')].map((b) => b.querySelector('.label').innerText);
+    const txt = (document.querySelector('.inputtext').value || '').trim();
+    document.body.innerHTML = '<h2>提交成功，感谢您的参与！</h2><pre>'
+      + JSON.stringify({ picked, txt }, null, 1) + '</pre>';
+  });
+</script>

@@ -1,0 +1,8 @@
+node_modules/
+results*.csv
+*.csv
+!mock.csv
+config.json
+*.png
+.DS_Store
+Thumbs.db

@@ -1,0 +1,226 @@
+# survey-auto
+
+用真实浏览器自动填写问卷的工具。不逆向接口、不需要账号密码，直接连上你**已经登录**的 Chrome / Edge，像人一样点选、翻页、提交。
+
+支持问卷星、腾讯问卷、金数据、见数、麦客、问卷网、简道云、飞书、超星学习通、Google Forms、微软 Forms 等 12 个平台，遇到不认识的站点还有启发式兜底。
+
+---
+
+## 特点
+
+- **零依赖**：只用 Node 内置模块 + 浏览器自带的 DevTools 协议，不装 puppeteer / selenium。
+- **复用登录态**：连的是你平时用的那个浏览器，不用在脚本里存 cookie、账号、密码。
+- **多平台**：12 个适配器 + 自动选择器，常见问卷站开箱即用。
+- **人设轮换**：`--personas` 每份换一套内部自洽的画像（学生配低生活费、职场配高收入……），不是所有问卷都填同一个答案。
+- **反重复**：每份先清 cookie / localStorage，间隔随机，矩阵题金额随机拆分，选项分布不扎堆。
+- **可审计**：每份的题数、页数、是否提交、是否成功都写进 CSV。
+
+---
+
+## 环境要求
+
+- Node.js **20 或更高**（用到全局 `fetch` 和 top-level await）
+- Chrome 或 Edge（要能以调试端口启动）
+
+---
+
+## 安装
+
+```bash
+git clone <你的仓库地址> survey-auto
+cd survey-auto
+# 没有第三方依赖，不需要 npm install
+npm run check      # 语法自检，全部通过就 OK
+```
+
+---
+
+## 快速开始
+
+### 1. 开一个带调试端口的浏览器
+
+```bash
+# Windows（Chrome）
+"C:\Program Files\Google\Chrome\Application\chrome.exe" ^
+  --remote-debugging-port=9222 ^
+  --user-data-dir="%USERPROFILE%\survey-profile"
+
+# macOS
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --remote-debugging-port=9222 \
+  --user-data-dir="$HOME/survey-profile"
+```
+
+这个实例是独立的（profile 单独一个），第一次打开需要你在里面登录问卷平台。
+
+> 端口被占用时换一个，比如 9223、9224，`--port` 跟着改。
+>
+> 懒得记参数就用仓库里的脚本：Windows 双击 `scripts\start-browser.cmd`，macOS/Linux 跑 `./scripts/start-browser.sh 9222`。
+
+### 2. 先看一眼解析对不对（不提交）
+
+```bash
+node run.mjs --url "https://wj.qq.com/s2/xxxxx/xxxx/" --dry-run
+```
+
+输出会列出每道题的编号、类型、标题、选项和工具准备填的答案。**这一步不对，后面全白搭**，一定要先看。
+
+### 3. 正式跑
+
+```bash
+node run.mjs --url "https://wj.qq.com/s2/xxxxx/xxxx/" --count 10 --interval 120,300 --out my.csv
+```
+
+跑完 `my.csv` 里会有每份的记录，最后一行汇总成功率。
+
+---
+
+## 命令行参数
+
+| 参数 | 说明 | 默认 |
+|---|---|---|
+| `--url` | 问卷地址（必填） | — |
+| `--count` | 交多少份 | `1` |
+| `--interval` | 两份之间的间隔秒数，写 `最小,最大` 则区间随机 | `30,90` |
+| `--port` | 浏览器调试端口 | `9222` |
+| `--adapter` | 强制指定适配器（如 `wjx`、`tencent`），不写则按 URL 自动选 | 自动 |
+| `--personas` | 开启人设轮换 | 关 |
+| `--config` | 答案配置文件（见 `config.example.json`） | 无 |
+| `--out` | CSV 输出路径 | `results.csv` |
+| `--pages` | 最多翻多少页（防死循环） | `15` |
+| `--dry-run` | 只解析、不填不提交 | 关 |
+| `--match` | 复用已打开的某个标签页（URL 片段），默认新开标签页 | 新开 |
+
+---
+
+## 支持的平台
+
+| 适配器 | 平台 | 备注 |
+|---|---|---|
+| `wjx` | 问卷星 wjx.cn | 单选/多选/填空/评分 |
+| `tencent` | 腾讯问卷 wj.qq.com | 含「100 元分配」矩阵题 |
+| `wenjuan` | 问卷网 wenjuan.com | |
+| `jinshuju` | 金数据 jinshuju.net | |
+| `mikecrm` | 麦客 mikecrm.com | |
+| `credamo` | 见数 credamo.com | 学术问卷常用 |
+| `jiandaoyun` | 简道云 jiandaoyun.com | |
+| `feishu` | 飞书问卷 | |
+| `chaoxing` | 超星 / 学习通 | |
+| `google` | Google Forms | |
+| `msforms` | 微软 Forms | |
+| `auto` | 任意站点 | 6 套选择器池自动挑最匹配的，命中率不如专用适配器 |
+
+新增平台只要在 `adapters.mjs` 里照着 `mk({...})` 写一个即可，包含六个字段：`match`（URL 匹配）、`extractJS`（提取题目）、`applyJS`（填答案）、`submitJS`（提交）、`doneJS`（判断成功）、`captchaJS`（判断验证码）。
+
+---
+
+## 答案怎么来的
+
+`policy.mjs` 有两个来源：
+
+1. **配置文件**（`config.example.json`）
+
+```json
+{
+  "persona": { "gender": "女", "age": "18-25", "consume": "1001-2000" },
+  "answerMap": {
+    "性别": "女",
+    "年级": "大二",
+    "月生活费": "1001-2000"
+  },
+  "fillRate": 1.0,
+  "multiMax": 2
+}
+```
+
+`answerMap` 的键是题目关键词，命中就用对应答案；没命中就按 `mode` 走随机或人设。
+
+2. **人设轮换**（`--personas`）
+
+`personas.mjs` 按序号生成一套互相对得上的画像：学生配 1000 以下/1001–2000 的生活费，职场配 2001 以上；性别、年龄段、城市线级、买 IP 的频率都按序号错开。这样连着交 20 份，CSV 里是 20 个不同的人，而不是 20 份一样的问卷。
+
+---
+
+## 会被判「无效问卷」的几种情况
+
+工具能填，但**平台不认**，通常是这四个原因：
+
+1. **同一个 IP 短时间内交太多份** —— 换 IP（见下节）或者把间隔拉长到 3–5 分钟。
+2. **cookie 没清** —— 本工具每份都会 `clearState`，手写的脚本容易漏。
+3. **答题太快** —— 25 题 3 页只花 4 秒，明显不是人。默认节奏已经加了随机停顿，别把 `--interval` 调到 10 秒以下。
+4. **答案分布太假** —— 全选第一个选项、矩阵题 100 元全给一类，一眼机器。`policy.mjs` 里已经做了随机拆分和选项打散。
+
+---
+
+## 换 IP（不一定要买服务器）
+
+按成本从低到高：
+
+1. **手机热点 + 飞行模式**：电脑连热点，交 2–3 份后开关一次飞行模式（约 15 秒），运营商会重分 IP。移动、联通基本每次都换。
+2. **代理订阅**：给浏览器加 `--proxy-server=http://...`，不用改代码。
+3. **云主机 SSH 隧道**（最干净，需一点 Linux 基础）：
+
+```bash
+# 服务器上什么都不用装，只要 SSH 能连
+ssh -N -D 127.0.0.1:1080 root@<你的服务器 IP>
+
+# 再起一个绑定这条隧道的浏览器
+chrome --user-data-dir=... --proxy-server="socks5://127.0.0.1:1080" --remote-debugging-port=9224
+```
+
+于是你同时有两个出口：本机 9222 一个 IP，9224 一个 IP，两个批次分开跑即可。
+
+检查出口 IP：
+
+```bash
+node tools/exitip.mjs --port 9224
+```
+
+---
+
+## 目录结构
+
+```
+survey-auto/
+├── run.mjs              # CLI 主流程：清状态 → 打开问卷 → 逐页填 → 翻页 → 提交 → 记 CSV
+├── adapters.mjs         # 12 个平台适配器 + 自动选择
+├── policy.mjs           # 答案策略：随机 / 配置 / 人设，含 100 元随机拆分
+├── personas.mjs         # 人设生成器（内部自洽）
+├── cdp.mjs              # CDP 连接、求值、跳转、清理 cookie
+├── config.example.json  # 配置示例
+├── test/wjx-mock.html   # 本地模拟问卷星页面，用来验证选择器
+└── tools/               # 排错小工具
+    ├── probe.mjs        # 打印页面 DOM 结构（接新平台时用）
+    ├── exitip.mjs       # 查当前出口 IP 和归属地
+    └── capture.mjs      # 截当前页面图
+```
+
+验证选择器是否还能用（不动真实问卷）：
+
+```bash
+node run.mjs --url "file:///绝对路径/test/wjx-mock.html" --adapter wjx --dry-run
+```
+
+---
+
+## 常见问题
+
+**解析到 0 道题**
+先用 `tools/probe.mjs --port 9222` 看页面 DOM，把题目容器的 class 填进 `adapters.mjs` 对应适配器的 `extractJS`。前端框架改版就会这样，属于正常维护。
+
+**弹出验证码 / 滑块**
+工具会检测到并停下，不会硬闯。人工过掉一次，或者换 IP 再来。
+
+**显示「已提交」但 CSV 里 `ok=0`**
+说明提交按钮点了，但没等到成功页文案。检查 `doneJS` 里的成功提示文字是否变了。
+
+**能不能开很多个一起跑**
+可以，一个端口一个浏览器实例，`--port` 分开即可。但同一 IP 并发太高更容易被判定异常，一般不建议超过 2–3 个。
+
+---
+
+## 免责声明
+
+这个工具是给**自己做的问卷做压力测试、给小组作业补样本、验证自家问卷埋点**用的。用它去刷别人的商业问卷、影响别人的调研结果，属于违背平台规则的行为，后果自负（问卷方有权作废答卷、封号）。
+
+用之前请确认：你填的问卷允许你这么做。

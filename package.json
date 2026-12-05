@@ -1,0 +1,28 @@
+{
+  "name": "survey-auto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "多平台问卷自动填写：CDP 驱动真实浏览器，支持问卷星/腾讯问卷/金数据等 12 个平台",
+  "type": "module",
+  "main": "run.mjs",
+  "bin": {
+    "survey-auto": "run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node run.mjs",
+    "check": "node --check run.mjs && node --check adapters.mjs && node --check policy.mjs && node --check cdp.mjs && node --check personas.mjs",
+    "mock": "node run.mjs --url \"file:///%CD%/test/wjx-mock.html\" --adapter wjx --count 1 --dry-run"
+  },
+  "keywords": [
+    "survey",
+    "questionnaire",
+    "wjx",
+    "tencent-survey",
+    "cdp",
+    "automation"
+  ],
+  "license": "MIT"
+}
