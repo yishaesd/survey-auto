@@ -234,6 +234,66 @@ time,no,adapter,persona,ip,port,questions,pages,submit,ok
 
 ---
 
+## 没有服务器的人怎么办
+
+上面那节的例子用了云主机，其实没有服务器也能换出口。按成本从低到高：
+
+### A. 分两批跑（零成本，最省事）
+
+```bash
+node run.mjs --url "<问卷>" --count 5 --port 9223      # 第 1 批：家里宽带
+# —— 打开手机热点，电脑连热点，关掉浏览器再重新起一个 ——
+node run.mjs --url "<问卷>" --count 5 --port 9223      # 第 2 批：手机流量 IP
+```
+
+两个 IP，两条命令，不用装任何东西。缺点是中间得手动切一次网络。大多数人的量（5–20 份）这样完全够。
+
+### B. 买代理订阅 + 多端口（十几块/月，能全自动）
+
+Clash / Mihomo 的配置里多开几个本地端口，每个端口映射一个节点：
+
+```yaml
+mixed-port: 7890
+listeners:
+  - { name: p1, type: mixed, port: 7891, proxy: "香港 01" }
+  - { name: p2, type: mixed, port: 7892, proxy: "日本 02" }
+```
+
+每个浏览器实例绑一个：
+
+```bash
+chrome --proxy-server="http://127.0.0.1:7891" --user-data-dir=...\p1 --remote-debugging-port=9223
+chrome --proxy-server="http://127.0.0.1:7892" --user-data-dir=...\p2 --remote-debugging-port=9224
+
+node run.mjs --url "<问卷>" --ports 9223,9224 --ip-limit 5
+```
+
+这就和云主机那条路效果一样，工具自己查 IP、自己切，不用手动换网络。
+
+### C. 借一台机器
+
+有朋友有 VPS、或者学校机房能 SSH 的机器，一条命令就是一个新出口：
+
+```bash
+ssh -N -D 127.0.0.1:1080 user@<那台机器>
+chrome --proxy-server="socks5://127.0.0.1:1080" --remote-debugging-port=9224
+```
+
+### D. 别用免费代理池和 Tor
+
+能换 IP，但那些 IP 早被问卷平台标记过一轮：验证码多、加载慢、经常直接判无效，跑十份能成功两份就不错，反而更费时间。
+
+### 小结
+
+| 方案 | 成本 | 是否自动切换 | 适合 |
+|---|---|---|---|
+| A 分两批跑 | 0 | 否（手动切网） | 5–20 份 |
+| B 代理多端口 | 十几元/月 | **是** | 20 份以上 |
+| C 借机器 | 0 | **是** | 有现成服务器 |
+| D 免费池 / Tor | 0 | — | 不建议 |
+
+---
+
 ## 目录结构
 
 ```
