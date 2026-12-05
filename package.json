@@ -1,6 +1,6 @@
 ﻿{
   "name": "survey-auto",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "多平台问卷自动填写：CDP 驱动真实浏览器，支持问卷星/腾讯问卷/金数据等 12 个平台",
   "type": "module",
